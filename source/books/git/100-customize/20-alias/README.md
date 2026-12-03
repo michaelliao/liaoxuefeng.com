@@ -67,7 +67,7 @@ Date:   Thu Aug 22 22:49:22 2013 +0800
 甚至还有人丧心病狂地把`lg`配置成了：
 
 ```plain
-git config --global alias.lg "log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit"
+git config --global alias.lg "log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%ad, %cr) %C(bold blue)<%an>%Creset' --abbrev-commit --date=format:'%y-%m-%d %H:%M:%S'"
 ```
 
 来看看`git lg`的效果：
