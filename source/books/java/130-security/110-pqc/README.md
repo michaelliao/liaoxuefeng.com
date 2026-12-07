@@ -35,7 +35,7 @@ ML-DSA只有签名和验证签名的功能，不能用于加密，也不能协�
 
 Java从版本24开始支持ML-KEM和ML-DSA算法，我们用一个具体的例子来演示用ML-KEM加密和ML-DSA签名。
 
-首先定义一个`MLPair`，用于封装一个ML-KEM和ML-DSA密钥对：
+首先定义一个`MLKeyPair`，用于封装一个ML-KEM和ML-DSA密钥对：
 
 ```java
 class MLKeyPair {
@@ -69,7 +69,7 @@ class MLKeyPair {
 }
 ```
 
-上述`MLPair`每次都会生成一个随机的ML-KEM密钥对和一个ML-DSA密钥对，如果要从`byte[]`恢复，可以用以下代码实现：
+上述`MLKeyPair`每次都会生成一个随机的ML-KEM密钥对和一个ML-DSA密钥对，如果要从`byte[]`恢复，可以用以下代码实现：
 
 ```java
 // 从byte[]恢复密钥对:
@@ -93,14 +93,14 @@ alice.printKeys();
 KEM.Encapsulated aliceEncapsulated = KEM.getInstance("ML-KEM").newEncapsulator(bob.kemPublicKey).encapsulate(0, 32, "AES");
 // 3. Alice 得到 AES 密钥:
 SecretKey aliceAesKey = aliceEncapsulated.key();
-System.out.println("Alice's Generated AES Key: " + HexFormat.of().formatHex(aliceAesKey.getEncoded()));
+System.out.println("Alice's Encapsulated AES Key: " + HexFormat.of().formatHex(aliceAesKey.getEncoded()));
 
 // 4. Alice 发送 Encapsulation 给 Bob:
 byte[] cipherEncapsulation = aliceEncapsulated.encapsulation();
 
 // 5. Bob 使用自己的私钥解封，获得相同的 AES 密钥:
 SecretKey bobAesKey = KEM.getInstance("ML-KEM").newDecapsulator(bob.kemPrivateKey).decapsulate(cipherEncapsulation, 0, 32, "AES");
-System.out.println("Bob's Decapsulate AES Key: " + HexFormat.of().formatHex(bobAesKey.getEncoded()));
+System.out.println("Bob's Decapsulated AES Key: " + HexFormat.of().formatHex(bobAesKey.getEncoded()));
 
 // 此处验证双方的 AES 密钥是否相同:
 boolean isSameAesKey = Arrays.equals(aliceAesKey.getEncoded(), bobAesKey.getEncoded());
@@ -112,12 +112,14 @@ System.out.println("Is Same AES Key: " + isSameAesKey);
 运行代码，观察每次协商的AES密钥是否相同：
 
 ```plain
-Alice's Generated AES Key: bac28185...41eb3a85
-Bob's Decapsulate AES Key: bac28185...41eb3a85
+Alice's Encapsulated AES Key: bac28185...41eb3a85
+Bob's Decapsulated AES Key: bac28185...41eb3a85
 Is Same AES Key: true
 ```
 
-接下来我们给MLPair增加签名和验签的方法：
+这里我们注意到，实际上Alice的ML-KEM密钥对并没有使用，整个过程只用到Bob的ML-KEM公钥，以及Bob自己用ML-KEM私钥解封出AES密钥。
+
+接下来我们给`MLKeyPair`增加签名和验签的方法：
 
 ```java
 class MLKeyPair {
@@ -171,6 +173,8 @@ Bob's Signature: ebd787809013a168...232a2d33
 Verify Signature: true
 Verify Signature2: false
 ```
+
+此处签名同样没有用到Alice的ML-DSA密钥对，因此，Alice只能确认Bob的身份，但Bob不能确认Alice的身份。要确认Alice的身份，Bob还需要验证Alice的签名。
 
 ### 练习
 
